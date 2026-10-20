@@ -15,7 +15,7 @@
 		},
 		"directusVersion": {
 			"type": "string",
-			"defaultValue": "9.26.0",
+			"defaultValue": "10.7.2",
 			"metadata": {
 				"description": "Directus Version, like 9.26.0 or latest"
 			}
@@ -30,6 +30,13 @@
 			"type": "secureString",
 			"metadata": {
 				"description": "Directus administrative account password"
+			}
+		},
+		"directusSecret": {
+			"type": "secureString",
+			"defaultValue": "[newGuid()]",
+			"metadata": {
+				"description": "Directus SECRET (signs auth tokens). Random per deployment by default. When redeploying an existing app, pass its current SECRET, otherwise all users are logged out."
 			}
 		},
 
@@ -174,7 +181,7 @@
 				"siteConfig": {
 					"numberOfWorkers": 1,
 					"linuxFxVersion": "[concat('DOCKER|directus/directus:', parameters('directusVersion'))]",
-					"alwaysOn": false,
+					"alwaysOn": true,
 					"http20Enabled": false
 				},
 				"scmSiteAlsoStopped": false,
@@ -319,7 +326,7 @@
 					},
 					{
 						"name": "SECRET",
-						"value": "[concat(uniqueString(resourceGroup().id), uniqueString(guid(resourceGroup().id)))]"
+						"value": "[parameters('directusSecret')]"
 					},
 					{
 						"name": "STORAGE_LOCATIONS",
@@ -346,6 +353,8 @@
 						"value": true
 					}
 				],
+				/* Start without PM2: Directus images newer than 10.4.3 (e.g. 10.7.2) start via pm2-runtime, which hangs on App Service. bootstrap is idempotent (installs DB on first run, then only migrations). */
+				"appCommandLine": "sh -c 'node cli.js bootstrap && node cli.js start'",
 				"numberOfWorkers": 1,
 				"defaultDocuments": [
 					"index.html"
@@ -360,8 +369,8 @@
 				"azureStorageAccounts": {},
 				"scmType": "None",
 				"use32BitWorkerProcess": true,
-				"webSocketsEnabled": false,
-				"alwaysOn": false,
+				"webSocketsEnabled": true,
+				"alwaysOn": true,
 				"managedPipelineMode": "Integrated",
 				"virtualApplications": [
 					{
