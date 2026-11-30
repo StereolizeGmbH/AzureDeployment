@@ -20,6 +20,13 @@
 				"description": "Directus Version, like 9.26.0 or latest"
 			}
 		},
+		"startupCommand": {
+			"type": "string",
+			"defaultValue": "",
+			"metadata": {
+				"description": "Container startup command. Leave EMPTY for the first deployment: the image then installs the database (bootstrap) and starts. Images up to 10.4.3 (incl. 9.26.0) run fine that way. Newer images (e.g. 10.7.2) start via PM2, which hangs on App Service: after the first deployment has created the directus_* tables, set 'node cli.js start' here or in Configuration > Stack settings. Azure splits this value at spaces and ignores quotes, so sh -c '...' does not work."
+			}
+		},
 		"directusAdministratorEmail": {
 			"type": "string",
 			"metadata": {
@@ -353,8 +360,8 @@
 						"value": true
 					}
 				],
-				/* Start without PM2: Directus images newer than 10.4.3 (e.g. 10.7.2) start via pm2-runtime, which hangs on App Service. bootstrap is idempotent (installs DB on first run, then only migrations). */
-				"appCommandLine": "sh -c 'node cli.js bootstrap && node cli.js start'",
+				/* Empty = image default (bootstrap + start). See parameter startupCommand for PM2 images (newer than 10.4.3). */
+				"appCommandLine": "[parameters('startupCommand')]",
 				"numberOfWorkers": 1,
 				"defaultDocuments": [
 					"index.html"
